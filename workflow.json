@@ -30,7 +30,7 @@
         "conditions": {
           "boolean": [
             {
-              "value1": "={{$json._error ?? false}}",
+              "value1": "={{!($json._error ?? false)}}",
               "value2": true
             }
           ]
@@ -44,7 +44,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Enrich lead data with company info\nconst lead = $json;\n\n// Extract domain from email or website\nlet domain = null;\nif (lead.website) {\n  try {\n    const url = new URL(lead.website.startsWith('http') ? lead.website : `https://${lead.website}`);\n    domain = url.hostname.replace('www.', '');\n  } catch (e) {\n    domain = lead.website.replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split('/')[0];\n  }\n} else if (lead.email && lead.email.includes('@')) {\n  domain = lead.email.split('@')[1];\n}\n\n// Enrich with additional data\nconst enriched = {\n  ...lead,\n  domain: domain,\n  companySize: lead.company ? \"Unknown\" : null,\n  industry: null,\n  enrichedAt: new Date().toISOString(),\n  leadScore: calculateLeadScore(lead)\n};\n\nfunction calculateLeadScore(lead) {\n  let score = 0;\n  if (lead.email) score += 10;\n  if (lead.company) score += 20;\n  if (lead.phone) score += 15;\n  if (lead.website) score += 15;\n  if (lead.domain && lead.domain.includes('.')) score += 10;\n  return Math.min(score, 100);\n}\n\nreturn [{ json: enriched }];"
+        "jsCode": "// Enrich lead data with company info\nconst lead = $json;\n\n// Extract domain from email or website\nlet domain = null;\nif (lead.website) {\n  try {\n    const url = new URL(lead.website.startsWith('http') ? lead.website : `https://${lead.website}`);\n    domain = url.hostname.replace('www.', '');\n  } catch (e) {\n    domain = lead.website.replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split('/')[0];\n  }\n} else if (lead.email && lead.email.includes('@')) {\n  domain = lead.email.split('@')[1];\n}\n\n// Calculate lead score\nfunction calculateLeadScore(leadData, domainValue) {\n  let score = 0;\n  if (leadData.email) score += 10;\n  if (leadData.company) score += 20;\n  if (leadData.phone) score += 15;\n  if (leadData.website) score += 15;\n  if (domainValue && domainValue.includes('.')) score += 10;\n  return Math.min(score, 100);\n}\n\n// Enrich with additional data\nconst enriched = {\n  ...lead,\n  domain: domain,\n  companySize: lead.company ? \"Unknown\" : null,\n  industry: null,\n  enrichedAt: new Date().toISOString(),\n  leadScore: calculateLeadScore(lead, domain)\n};\n\nreturn [{ json: enriched }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -99,7 +99,7 @@
         "conditions": {
           "number": [
             {
-              "value1": "={{$json.leadScore}}",
+              "value1": "={{$json.lead_score ?? $json.leadScore}}",
               "operation": "largerEqual",
               "value2": 50
             }
@@ -114,28 +114,27 @@
     },
     {
       "parameters": {
-        "fromEmail": "sales@yourcompany.com",
-        "toEmail": "sales-team@yourcompany.com",
-        "subject": "🔥 High Value Lead: {{$json.name}}",
-        "text": "New high-value lead received!\n\nName: {{$json.name}}\nEmail: {{$json.email}}\nCompany: {{$json.company}}\nLead Score: {{$json.leadScore}}\nSource: {{$json.source}}\n\nPlease follow up within 24 hours.",
+        "sendTo": "=YOUR_SALES_TEAM_EMAIL",
+        "subject": "=🔥 High Value Lead: {{$json.name}}",
+        "message": "=New high-value lead received!<br><br><strong>Name:</strong> {{$json.name}}<br><strong>Email:</strong> {{$json.email}}<br><strong>Company:</strong> {{$json.company}}<br><strong>Lead Score:</strong> {{$json.lead_score}}<br><strong>Source:</strong> {{$json.source}}<br><br>Please follow up within 24 hours.",
         "options": {}
       },
-      "type": "n8n-nodes-base.emailSend",
+      "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [1560, 100],
       "id": "notify-sales",
       "name": "Notify Sales Team",
       "credentials": {
-        "smtp": {
-          "id": "smtp-credential",
-          "name": "SMTP Account"
+        "gmailOAuth2": {
+          "id": "gmail-oauth",
+          "name": "Gmail Account"
         }
       }
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ { success: true, message: \"Lead processed and synced to CRM\", leadId: $json.email, leadScore: $json.leadScore } }}",
+        "responseBody": "={{ { success: true, message: \"Lead processed and synced to CRM\", leadId: $json.email, leadScore: $json.lead_score ?? $json.leadScore } }}",
         "options": {
           "responseHeaders": {
             "entries": [
@@ -185,8 +184,8 @@
     },
     "Check Error": {
       "main": [
-        [{ "node": "Respond Error", "type": "main", "index": 0 }],
-        [{ "node": "Enrich Lead Data", "type": "main", "index": 0 }]
+        [{ "node": "Enrich Lead Data", "type": "main", "index": 0 }],
+        [{ "node": "Respond Error", "type": "main", "index": 0 }]
       ]
     },
     "Enrich Lead Data": {

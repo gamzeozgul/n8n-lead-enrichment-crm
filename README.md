@@ -1,15 +1,15 @@
 # Lead Enrichment & CRM Sync Workflow
 
-Marketing automation workflow that enriches lead data, calculates lead scores, and syncs to CRM (Google Sheets). Includes intelligent high-value lead notifications for sales teams.
+Professional marketing automation workflow that enriches lead data, calculates intelligent lead scores, and syncs to CRM (Google Sheets). Includes smart high-value lead notifications for sales teams.
 
 ## 🎯 Features
 
 - ✅ **Lead Data Normalization** - Handles multiple input formats
 - ✅ **Automatic Enrichment** - Domain extraction from email/website
-- ✅ **Lead Scoring Algorithm** - Intelligent scoring (0-100 points)
+- ✅ **Intelligent Lead Scoring** - Algorithm-based scoring (0-100 points)
 - ✅ **CRM Sync** - Automatic sync to Google Sheets
 - ✅ **Smart Notifications** - High-value lead alerts (score ≥ 50)
-- ✅ **Error Handling** - Comprehensive validation
+- ✅ **Error Handling** - Comprehensive validation and error responses
 - ✅ **CORS Support** - Ready for frontend integration
 
 ## 📋 Workflow Architecture
@@ -29,7 +29,7 @@ Respond Success
 ### Prerequisites
 
 - n8n instance (self-hosted or cloud)
-- SMTP account for email notifications
+- Gmail account with OAuth2 access
 - Google Sheets with OAuth2 access
 
 ### Setup
@@ -38,7 +38,7 @@ Respond Success
    - Open n8n → "Import from File" → Select `workflow.json`
 
 2. **Configure Credentials**
-   - Add SMTP credential (name: "SMTP Account")
+   - Add Gmail OAuth2 credential (name: "Gmail Account")
    - Add Google Sheets OAuth2 credential (name: "Google Sheets Account")
 
 3. **Setup Google Sheet**
@@ -48,8 +48,7 @@ Respond Success
    - Update "Sync to CRM (Sheets)" node with your Sheet ID
 
 4. **Configure Sales Email**
-   - Update "Notify Sales Team" node with your sales team email
-   - Customize email template if needed
+   - Update "Notify Sales Team" node: Replace `YOUR_SALES_TEAM_EMAIL` with your sales team email address
 
 5. **Activate**
    - Toggle "Active" switch
@@ -127,7 +126,9 @@ The workflow calculates a lead score (0-100) based on:
 
 ## 📸 Screenshots
 
-Add workflow screenshot to `screenshots/workflow.png`
+![Workflow Overview](screenshots/lead-enrichment-crm.png)
+
+*Complete n8n workflow diagram showing all nodes and connections*
 
 ## 🐛 Troubleshooting
 
@@ -137,8 +138,8 @@ Add workflow screenshot to `screenshots/workflow.png`
 - Ensure OAuth2 credentials have write access
 
 **Sales Notifications Not Sending**
-- Verify SMTP credentials
-- Check sales team email address
+- Verify Gmail OAuth2 credentials
+- Check sales team email address in "Notify Sales Team" node
 - Review n8n execution logs
 
 **Webhook Returns 400 Error**
